@@ -338,6 +338,7 @@ impl HunkBuffer {
         while y < data_hi && data[y].is_ascii_whitespace() {
             y += 1
         }
+        let content_start = y;
         let mut pending = (data_lo, y, false);
         let mut trailing_ws = ColorSpec::new();
         trailing_ws.set_bg(Some(Color::Red));
@@ -379,8 +380,16 @@ impl HunkBuffer {
             if hi < lo {
                 continue;
             }
-            output1(y, lo, true)?;
-            output1(lo, hi, false)?;
+            // A new prefix (e.g. //) can pull the indentation of otherwise
+            // unchanged code into the changed span. Keep only the prefix lit.
+            let mut end = lo;
+            if y == content_start && lo < hi && !data[lo].is_ascii_whitespace() {
+                while end > y && matches!(data[end - 1], b' ' | b'\t') {
+                    end -= 1;
+                }
+            }
+            output1(y, end, true)?;
+            output1(end, hi, false)?;
             y = hi;
             if last_iter {
                 break;

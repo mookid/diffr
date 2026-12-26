@@ -123,3 +123,25 @@ fn test_width() {
         2 * width1(u64::max_value(), Some(LineNumberStyle::Fixed(4))) + 1
     );
 }
+
+#[test]
+fn comment_indentation_is_not_highlighted() {
+    let data = b"+// \t  code\n";
+    let mut highlight = ColorSpec::new();
+    highlight.set_bold(true);
+    let mut out = termcolor::Buffer::ansi();
+    let mut shared = std::iter::once((7, 11)).peekable();
+    HunkBuffer::paint_line(
+        data,
+        &(0, data.len()),
+        &ColorSpec::new(),
+        &highlight,
+        &mut shared,
+        &mut out,
+    )
+    .unwrap();
+
+    let rendered = std::str::from_utf8(out.as_slice()).unwrap();
+    assert!(rendered.contains("\x1b[1m//\x1b[0m"), "{:?}", rendered);
+    assert!(rendered.contains(" \t  code"));
+}
